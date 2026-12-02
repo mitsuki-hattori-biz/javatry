@@ -272,12 +272,12 @@ public class Step05ClassTest extends PlainTestCase {
         LocalTime currentTime = LocalTime.of(20,30);
         buyResult.getTicket().doInPark(currentTime);
 
-        // TODO done hattori 20時ぴったりなら入場できるはず by jflute (2026/11/19)
+        // done hattori 20時ぴったりなら入場できるはず by jflute (2026/11/19)
          // 20時ぴったりのパターン（入場できる）
         currentTime = LocalTime.of(20,00);
         buyResult.getTicket().doInPark(currentTime);
 
-        // TODO done hattori 入れないパターンもテストしておきましょう by jflute (2026/11/19)
+        // done hattori 入れないパターンもテストしておきましょう by jflute (2026/11/19)
         // (例外が発生したらOKというような形で)
 //        currentTime = LocalTime.of(19,00);
 //        buyResult.getTicket().doInPark(currentTime);

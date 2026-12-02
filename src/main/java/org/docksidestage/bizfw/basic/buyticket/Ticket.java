@@ -17,7 +17,7 @@ package org.docksidestage.bizfw.basic.buyticket;
 
 import java.time.LocalTime;
 
-// TODO　done hattori author追加お願いします (全体見直してみて) by jflute (2026/11/19)
+// done hattori author追加お願いします (全体見直してみて) by jflute (2026/11/19)
 /**
  * @author jflute
  * @author hattori
@@ -64,7 +64,7 @@ public class Ticket {
     // ===================================================================================
     //                                                                           Attribute
     //                                                                           =========
-    // TODO done hattori ここは変数も少ないので、immutableかmutableかで順序制御 by jflute (2026/11/19)
+    // done hattori ここは変数も少ないので、immutableかmutableかで順序制御 by jflute (2026/11/19)
     private final int displayPrice; // written on ticket, park guest can watch this
     private final TicketType ticketType;
     private int remainingDays; // remaining days of admission; unavailable when zero or less
@@ -120,7 +120,7 @@ public class Ticket {
     // ===================================================================================
     //                                                                            Accessor
     //                                                                            ========
-    // TODO　done hattori getterメソッドの定義、インスタンス変数の定義順序に合わせた魔性 by jflute (2026/11/19)
+    // done hattori getterメソッドの定義、インスタンス変数の定義順序に合わせた魔性 by jflute (2026/11/19)
     public int getDisplayPrice() {
         return displayPrice;
     }
