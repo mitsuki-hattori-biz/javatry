@@ -70,15 +70,7 @@ public class TicketBooth {
      * @throws TicketShortMoneyException When the specified money is short for purchase.
      */
     public Ticket buyOneDayPassport(Integer handedMoney) {
-        Ticket ticket = new Ticket(TicketType.ONE_DAY);
-        if (quantity <= 0) {
-            throw new TicketSoldOutException("Sold out");
-        }
-        if (handedMoney < ticket.getDisplayPrice()) {
-            throw new TicketShortMoneyException("Short money: " + handedMoney);
-        }
-        reduceTicketQuantity();
-        calculateSales(ticket.getDisplayPrice());
+        TicketBuyResult buyResult = buyPassport(handedMoney, TicketType.ONE_DAY);
         // #1on1: いいね、コメントアウトにコメントがあるのとてもGood (2026/10/30)
         // $コメントアウトだからといってコメント書いた意識じゃないかもだけど、
         // $残すからには何か書いておかないと思った。(or 行ごと消す)
@@ -86,28 +78,17 @@ public class TicketBooth {
         // Lasta Di の例を出しみた。
         // https://github.com/lastaflute/lasta-di/commit/a653ea137c6d080d918056987e3f0340ff4476c5#diff-c810ed4c9ab6eb031e234fb2fae6e36aa4f485abaf6ec118e15c41e45bae8d77R67
         //        calculateChange(handedMoney, ONE_DAY_PRICE); //one-day passportのときはお釣りの計算は不要なのでコメントアウト
-        return ticket;
+        return buyResult.getTicket();
     }
 
     public TicketBuyResult buyTwoDayPassport(Integer handedMoney) {
-        Ticket ticket = new Ticket(TicketType.TWO_DAY);
-        if (quantity <= 0) {
-            throw new TicketSoldOutException("Sold out");
-        }
-        if (handedMoney < ticket.getDisplayPrice()) {
-            throw new TicketShortMoneyException("Short money: " + handedMoney);
-        }
         // done hattori quantityとsalesがくっついていた方が業務的に直感的かなと by jflute (2026/10/30)
         // changeはresult作る処理に近しいのかなと。どのみちchangeの変数をスコープを短くしたい。
         // (順番変わっても動くにしても、流れとして自然な順番を数秒考える)
-        reduceTicketQuantity();
-        calculateSales(ticket.getDisplayPrice());
         // #1on1: $handedMoneyが所持金というニュアンスだったから減らした (2026/09/24)
         // $いま、handedMoneyがもらったお金というニュアンスで捉えたらお釣りは別の方がいい
         // done hattori "パークゲストから手渡しされたお金(金額)" と書かれているので、お釣り変数も用意しましょう by jflute (2026/09/24)
-        int change = calculateChange(handedMoney, ticket.getDisplayPrice());
-        TicketBuyResult ticketBuyResult = new TicketBuyResult(ticket, change);
-        return ticketBuyResult;
+        return buyPassport(handedMoney, TicketType.TWO_DAY);
     }
 
     //hattori buyTwoDayPassportの汎用関数、Step05ClassTest.javaの既存の処理も全部置き換えるとjavatryがやりづらくなるかと思ったので、上は上で残しています　
@@ -119,7 +100,7 @@ public class TicketBooth {
     // ある種、チケット種別(enum)の種類をメソッドで隠蔽しているとも言える。
     // メソッドによるチケット種別方式は、引数enumによるチケット種別方式をラップしている感ある。
     // ラップの仕方はメソッドだけとは限らず、enum BoothPurchaseableTicketType とかも。
-    // TODO hattori publicのbuyPassport()をメインにするとして、せめて、既存メソッドの実装再利用しましょう by jflute (2026/11/19)
+    // TODO　done hattori publicのbuyPassport()をメインにするとして、せめて、既存メソッドの実装再利用しましょう by jflute (2026/11/19)
     public TicketBuyResult buyPassport(Integer handedMoney, TicketType ticketType) {
         Ticket ticket = new Ticket(ticketType);
         if (quantity <= 0) {
@@ -135,31 +116,13 @@ public class TicketBooth {
         return ticketBuyResult;
     }
 
-    // TODO hattori Quantityのメソッドと、Salesのメソッドを位置を近づけましょう by jflute (2026/11/19)
+    // TODO done hattori Quantityのメソッドと、Salesのメソッドを位置を近づけましょう by jflute (2026/11/19)
     // #1on1: れっきとした明示的な業務としてメソッド化しているのGood (2026/10/30)
     // 行数が少なくても業務表現ということでメソッド化するのは良い。
     // 実際に、ここがDBに変わったりRemoteAPIに変わったりする可能性があるので、
     // いま1行なのはたまたま1行なだけ、という感覚。
     private void reduceTicketQuantity() {
         --quantity;
-    }
-
-    // done hattori Javaの慣習として、変数名は先頭小文字 Price → price by jflute (2026/09/24)
-    // done hattori publicのbuyとprivateのbuyがかぶるのを避ける手法がある by jflute (2026/09/24)
-    // コントローラー的なbuyと実処理のbuy, が補完の一覧で混ざって若干わかりにくいのを避けるために、
-    // 実処理は例えば doBuyTicket() にするとか。
-    // もちろん違う単語を使って区別することもあるが、業務的にしっくり来なければ、
-    // doのようなprefixで区別するってことよくある。会話上も区別しやすい。
-    private int calculateChange(Integer handedMoney, int price) {
-        // #1on1: test_class_letsFix_ticketQuantityReduction() の方でじっくり議論メモあり (2026/09/24)
-        // done hattori handedMoney(手渡し金額)という概念の変数が、お釣りに変わっている by jflute (2026/10/13)
-        // 短い変数なのでまあ良いじゃん感もあるんですが、やはり1行単位で見ると、誤解を産むこともある。
-        // (実際、もっとこのメソッドの中が複雑で、業務の流れをパッと把握することができないレベルの場合も想定して)
-        // #1on1: calculateChange()を作る場合のメリットのお話 (2026/10/13)
-        // 小さくてもれっきとしたビジネスロジックということで、お釣りの計算を見つけやすくなる。
-        // (存在感の表現: step4の最後のprivateメソッド群みたいな感じで)
-        int change = handedMoney - price;
-        return change;
     }
 
     // #1on1: $changeの計算自体、doBuyTicket()なのか？ (2026/10/13)
@@ -186,6 +149,24 @@ public class TicketBooth {
         } else { // first purchase
             salesProceeds = price;
         }
+    }
+
+    // done hattori Javaの慣習として、変数名は先頭小文字 Price → price by jflute (2026/09/24)
+    // done hattori publicのbuyとprivateのbuyがかぶるのを避ける手法がある by jflute (2026/09/24)
+    // コントローラー的なbuyと実処理のbuy, が補完の一覧で混ざって若干わかりにくいのを避けるために、
+    // 実処理は例えば doBuyTicket() にするとか。
+    // もちろん違う単語を使って区別することもあるが、業務的にしっくり来なければ、
+    // doのようなprefixで区別するってことよくある。会話上も区別しやすい。
+    private int calculateChange(Integer handedMoney, int price) {
+        // #1on1: test_class_letsFix_ticketQuantityReduction() の方でじっくり議論メモあり (2026/09/24)
+        // done hattori handedMoney(手渡し金額)という概念の変数が、お釣りに変わっている by jflute (2026/10/13)
+        // 短い変数なのでまあ良いじゃん感もあるんですが、やはり1行単位で見ると、誤解を産むこともある。
+        // (実際、もっとこのメソッドの中が複雑で、業務の流れをパッと把握することができないレベルの場合も想定して)
+        // #1on1: calculateChange()を作る場合のメリットのお話 (2026/10/13)
+        // 小さくてもれっきとしたビジネスロジックということで、お釣りの計算を見つけやすくなる。
+        // (存在感の表現: step4の最後のprivateメソッド群みたいな感じで)
+        int change = handedMoney - price;
+        return change;
     }
 
     public static class TicketSoldOutException extends RuntimeException {
